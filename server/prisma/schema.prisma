@@ -1,0 +1,130 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            Int           @id @default(autoincrement())
+  phone         String        @unique
+  passwordHash  String
+  name          String
+  role          String        @default("CLIENT") // "CLIENT" | "BARBER" | "ADMIN"
+  createdAt     DateTime      @default(now())
+
+  barberProfile Barber?
+  appointments  Appointment[]
+  reviews       Review[]
+}
+
+model Barber {
+  id             Int              @id @default(autoincrement())
+  userId         Int?             @unique
+  fullName       String
+  position       String
+  bio            String
+  photoUrl       String
+  isActive       Boolean          @default(true)
+
+  user           User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+  barberServices BarberService[]
+  schedules      BarberSchedule[]
+  appointments   Appointment[]
+  reviews        Review[]
+}
+
+model Service {
+  id                  Int                  @id @default(autoincrement())
+  category            String
+  name                String
+  description         String               @default("")
+  price               Int
+  durationMinutes     Int
+  isActive            Boolean              @default(true)
+
+  barberServices      BarberService[]
+  appointmentServices AppointmentService[]
+}
+
+model BarberService {
+  barberId  Int
+  serviceId Int
+
+  barber    Barber  @relation(fields: [barberId], references: [id], onDelete: Cascade)
+  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@id([barberId, serviceId])
+}
+
+model BarberSchedule {
+  id        Int     @id @default(autoincrement())
+  barberId  Int
+  dayOfWeek Int     // 0 = Понедельник, 1 = Вторник, ..., 6 = Воскресенье
+  isWorking Boolean @default(true)
+  startTime String  // "HH:MM"
+  endTime   String  // "HH:MM"
+
+  barber    Barber  @relation(fields: [barberId], references: [id], onDelete: Cascade)
+
+  @@unique([barberId, dayOfWeek])
+}
+
+model Appointment {
+  id            Int                  @id @default(autoincrement())
+  clientId      Int?
+  clientName    String
+  clientPhone   String
+  barberId      Int
+  date          String               // "YYYY-MM-DD"
+  startTime     String               // "HH:MM"
+  endTime       String               // "HH:MM"
+  totalPrice    Int
+  totalDuration Int
+  status        String               @default("CONFIRMED") // "CONFIRMED" | "COMPLETED" | "CANCELLED" | "NO_SHOW"
+  createdBy     String               @default("CLIENT")    // "CLIENT" | "ADMIN"
+  notes         String               @default("")
+  createdAt     DateTime             @default(now())
+
+  client        User?                @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  barber        Barber               @relation(fields: [barberId], references: [id], onDelete: Restrict)
+  services      AppointmentService[]
+  review        Review?
+
+  @@index([barberId, date])
+  @@index([clientId])
+}
+
+model AppointmentService {
+  id                Int         @id @default(autoincrement())
+  appointmentId     Int
+  serviceId         Int
+  priceAtBooking    Int
+  durationAtBooking Int
+
+  appointment       Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  service           Service     @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+}
+
+model Review {
+  id            Int         @id @default(autoincrement())
+  appointmentId Int         @unique
+  clientId      Int
+  barberId      Int
+  rating        Int
+  comment       String
+  createdAt     DateTime    @default(now())
+
+  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  client        User        @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  barber        Barber      @relation(fields: [barberId], references: [id], onDelete: Cascade)
+}
+
+model GalleryItem {
+  id       Int    @id @default(autoincrement())
+  imageUrl String
+  caption  String
+  category String // "HAIRCUT" | "INTERIOR"
+}
