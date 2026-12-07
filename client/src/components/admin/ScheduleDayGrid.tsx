@@ -14,6 +14,7 @@ interface ScheduleDayGridProps {
   todayDate: string;
   barbers: AdminScheduleBarber[];
   appointments: Appointment[];
+  onSelectAppointment: (appointment: Appointment) => void;
   onSelectEmptySlot: (barberId: number, startTime: string) => void;
 }
 
@@ -25,19 +26,19 @@ const BLOCK_STYLE_MAP: Record<
   { card: string; bar: string }
 > = {
   CONFIRMED: {
-    card: 'bg-status-info-bg/95 border-status-info-text/20 text-primary',
+    card: 'bg-status-info-bg/95 border-status-info-text/20 text-primary hover:border-status-info-text/45',
     bar: 'bg-status-info-text',
   },
   COMPLETED: {
-    card: 'bg-status-success-bg/95 border-status-success-text/20 text-primary',
+    card: 'bg-status-success-bg/95 border-status-success-text/20 text-primary hover:border-status-success-text/45',
     bar: 'bg-status-success-text',
   },
   CANCELLED: {
-    card: 'bg-status-danger-bg/90 border-status-danger-text/20 text-primary/75 opacity-80',
+    card: 'bg-status-danger-bg/90 border-status-danger-text/20 text-primary/75 opacity-80 hover:border-status-danger-text/40',
     bar: 'bg-status-danger-text',
   },
   NO_SHOW: {
-    card: 'bg-status-danger-bg/95 border-status-danger-text/20 text-primary',
+    card: 'bg-status-danger-bg/95 border-status-danger-text/20 text-primary hover:border-status-danger-text/45',
     bar: 'bg-status-danger-text',
   },
 };
@@ -53,6 +54,7 @@ export function ScheduleDayGrid({
   todayDate,
   barbers,
   appointments,
+  onSelectAppointment,
   onSelectEmptySlot,
 }: ScheduleDayGridProps) {
   const dayOfWeek = getMondayBasedDayIso(date);
@@ -253,10 +255,12 @@ export function ScheduleDayGrid({
                     const isSingleLine = appt.totalDuration <= 30;
 
                     return (
-                      <div
+                      <button
                         key={appt.id}
+                        type="button"
+                        onClick={() => onSelectAppointment(appt)}
                         style={{ top: topPx, height: heightPx }}
-                        className={`absolute inset-x-1.5 z-[5] flex flex-col justify-center overflow-hidden rounded-xl border px-2.5 py-1 pl-3.5 text-left shadow-sm ${
+                        className={`absolute inset-x-1.5 z-[5] flex flex-col justify-center overflow-hidden rounded-xl border px-2.5 py-1 pl-3.5 text-left shadow-sm transition-all duration-150 hover:z-[8] hover:shadow-md active:scale-[0.99] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
                           isSingleLine ? 'py-0.5' : 'justify-start py-1.5'
                         } ${styles.card}`}
                       >
@@ -295,7 +299,7 @@ export function ScheduleDayGrid({
                             )}
                           </>
                         )}
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
