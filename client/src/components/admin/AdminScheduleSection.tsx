@@ -15,8 +15,10 @@ import type {
   AdminOverviewStats,
   AdminService,
   AdminServicesResponse,
+  Appointment,
 } from '../../types';
 import { Button, Card, SegmentedControl, Spinner } from '../ui';
+import { AppointmentDetailModal } from './AppointmentDetailModal';
 import {
   ManualAppointmentModal,
   type ManualAppointmentPrefill,
@@ -41,7 +43,11 @@ export function AdminScheduleSection() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [detailAppointment, setDetailAppointment] =
+    useState<Appointment | null>(null);
   const [manualModalOpen, setManualModalOpen] = useState(false);
+  const [editingAppointment, setEditingAppointment] =
+    useState<Appointment | null>(null);
   const [manualPrefill, setManualPrefill] =
     useState<ManualAppointmentPrefill | null>(null);
 
@@ -96,6 +102,13 @@ export function AdminScheduleSection() {
     void Promise.all([loadAppointments(), loadReferenceData()]);
   };
 
+  const handleAppointmentUpdated = (updatedAppointment?: Appointment) => {
+    if (updatedAppointment) {
+      setDetailAppointment(updatedAppointment);
+    }
+    refreshAll();
+  };
+
   const todayDate = scheduleData?.todayDate ?? initialToday;
 
   const handleShiftDate = (delta: number) => {
@@ -109,6 +122,7 @@ export function AdminScheduleSection() {
     } else {
       setManualPrefill(prefill ?? { date });
     }
+    setEditingAppointment(null);
     setManualModalOpen(true);
   };
 
@@ -269,6 +283,7 @@ export function AdminScheduleSection() {
               todayDate={todayDate}
               barbers={scheduleData.barbers}
               appointments={scheduleData.appointments}
+              onSelectAppointment={(appt) => setDetailAppointment(appt)}
               onSelectEmptySlot={handleSelectEmptySlot}
             />
           ) : (
@@ -283,19 +298,32 @@ export function AdminScheduleSection() {
                 setDate(targetIso);
                 setView('day');
               }}
+              onSelectAppointment={(appt) => setDetailAppointment(appt)}
             />
           )}
         </div>
       ) : null}
 
+      <AppointmentDetailModal
+        appointment={detailAppointment}
+        onClose={() => setDetailAppointment(null)}
+        onEdit={(appt) => {
+          setEditingAppointment(appt);
+          setManualPrefill(null);
+          setManualModalOpen(true);
+        }}
+        onUpdated={handleAppointmentUpdated}
+      />
+
       <ManualAppointmentModal
         isOpen={manualModalOpen}
-        editingAppointment={null}
+        editingAppointment={editingAppointment}
         prefill={manualPrefill}
         barbers={allBarbers}
         services={allServices}
         onClose={() => {
           setManualModalOpen(false);
+          setEditingAppointment(null);
           setManualPrefill(null);
         }}
         onSaved={refreshAll}

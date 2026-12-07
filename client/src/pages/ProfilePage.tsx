@@ -6,11 +6,14 @@ import {
   LogOut,
   MapPin,
   RotateCcw,
+  Star,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { BarberProfileModal } from '../components/home/BarberProfileModal';
 import { ClientLayout } from '../components/layout/ClientLayout';
+import { CancelAppointmentModal } from '../components/profile/CancelAppointmentModal';
+import { ReviewModal } from '../components/profile/ReviewModal';
 import {
   Badge,
   Button,
@@ -80,6 +83,10 @@ export function ProfilePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [cancellingAppointment, setCancellingAppointment] =
+    useState<Appointment | null>(null);
+  const [reviewingAppointment, setReviewingAppointment] =
+    useState<Appointment | null>(null);
   const [selectedBarberId, setSelectedBarberId] = useState<number | null>(null);
 
   const loadAppointments = useCallback(async () => {
@@ -338,6 +345,18 @@ export function ProfilePage() {
                         Добавить в календарь (.ics)
                       </span>
                     </Button>
+
+                    {featuredAppointment.canCancel && (
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        onClick={() =>
+                          setCancellingAppointment(featuredAppointment)
+                        }
+                      >
+                        Отменить запись
+                      </Button>
+                    )}
                   </div>
                 </Card>
               )}
@@ -445,12 +464,12 @@ export function ProfilePage() {
                           </div>
                         )}
 
-                        {((activeTab === 'upcoming' &&
-                          appointment.status === 'CONFIRMED') ||
+                        {(appointment.canCancel ||
+                          appointment.canReview ||
                           appointment.status === 'COMPLETED') && (
                           <div className="mt-5 flex flex-wrap items-center justify-end gap-3 border-t border-subtle/70 pt-4">
-                            {activeTab === 'upcoming' &&
-                              appointment.status === 'CONFIRMED' && (
+                            {appointment.canCancel && (
+                              <>
                                 <Button
                                   variant="secondary"
                                   size="sm"
@@ -463,7 +482,17 @@ export function ProfilePage() {
                                     В календарь
                                   </span>
                                 </Button>
-                              )}
+                                <Button
+                                  variant="danger"
+                                  size="sm"
+                                  onClick={() =>
+                                    setCancellingAppointment(appointment)
+                                  }
+                                >
+                                  Отменить запись
+                                </Button>
+                              </>
+                            )}
                             {appointment.status === 'COMPLETED' && (
                               <Link to={buildRepeatBookingUrl(appointment)}>
                                 <Button variant="secondary" size="sm">
@@ -473,6 +502,17 @@ export function ProfilePage() {
                                   </span>
                                 </Button>
                               </Link>
+                            )}
+                            {appointment.canReview && (
+                              <Button
+                                size="sm"
+                                onClick={() => setReviewingAppointment(appointment)}
+                              >
+                                <span className="inline-flex items-center gap-1.5">
+                                  <Star className="h-3.5 w-3.5" />
+                                  Оценить визит
+                                </span>
+                              </Button>
                             )}
                           </div>
                         )}
@@ -485,6 +525,18 @@ export function ProfilePage() {
           )}
         </div>
       </section>
+
+      <CancelAppointmentModal
+        appointment={cancellingAppointment}
+        onClose={() => setCancellingAppointment(null)}
+        onCancelled={() => void loadAppointments()}
+      />
+
+      <ReviewModal
+        appointment={reviewingAppointment}
+        onClose={() => setReviewingAppointment(null)}
+        onSubmitted={() => void loadAppointments()}
+      />
 
       <BarberProfileModal
         barberId={selectedBarberId}

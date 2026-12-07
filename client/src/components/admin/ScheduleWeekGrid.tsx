@@ -16,6 +16,7 @@ interface ScheduleWeekGridProps {
   onChangeBarberFilter: (barberId: number | null) => void;
   appointments: Appointment[];
   onSwitchToDay: (date: string) => void;
+  onSelectAppointment: (appointment: Appointment) => void;
 }
 
 const DOT_COLOR: Record<Appointment['status'], string> = {
@@ -33,6 +34,7 @@ export function ScheduleWeekGrid({
   onChangeBarberFilter,
   appointments,
   onSwitchToDay,
+  onSelectAppointment,
 }: ScheduleWeekGridProps) {
   const weekDates = useMemo(
     () => Array.from({ length: 7 }, (_, i) => addDaysIso(rangeStart, i)),
@@ -131,9 +133,11 @@ export function ScheduleWeekGrid({
                     dayAppointments.map((appt) => {
                       const statusInfo = APPOINTMENT_STATUS_DISPLAY[appt.status];
                       return (
-                        <div
+                        <button
                           key={appt.id}
-                          className="w-full rounded-xl border border-subtle/80 bg-main/60 p-2.5 text-left"
+                          type="button"
+                          onClick={() => onSelectAppointment(appt)}
+                          className="w-full rounded-xl border border-subtle/80 bg-main/60 p-2.5 text-left transition-all duration-150 hover:border-strong hover:bg-surface hover:shadow-sm active:scale-[0.98]"
                         >
                           <div className="flex items-center justify-between gap-1.5">
                             <span className="text-xs font-semibold tabular-nums text-primary">
@@ -170,7 +174,7 @@ export function ScheduleWeekGrid({
                               {formatPrice(appt.totalPrice)}
                             </span>
                           </div>
-                        </div>
+                        </button>
                       );
                     })
                   )}
