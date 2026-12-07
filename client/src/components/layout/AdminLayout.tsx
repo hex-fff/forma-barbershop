@@ -3,6 +3,8 @@ import {
   ExternalLink,
   LogOut,
   Menu,
+  Scissors,
+  Users,
   X,
 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
@@ -20,6 +22,18 @@ const ADMIN_NAV = [
     label: 'Расписание',
     icon: CalendarDays,
     end: true,
+  },
+  {
+    to: '/admin/services',
+    label: 'Услуги и цены',
+    icon: Scissors,
+    end: false,
+  },
+  {
+    to: '/admin/team',
+    label: 'Команда и графики',
+    icon: Users,
+    end: false,
   },
 ];
 
